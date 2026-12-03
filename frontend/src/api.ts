@@ -1,6 +1,8 @@
 import type { Project, Upload, WorkflowStatus, Finding, RevivalTask, Dossier, WorkspaceData, HealthInfo } from './types';
 
-const API_BASE = 'http://localhost:8000/api/v1';
+// Deployment: override with VITE_API_BASE_URL at build time (e.g. the deployed
+// Render/Fly backend URL + '/api/v1'). Defaults to the local backend.
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://localhost:8000/api/v1';
 
 export async function getHealth(): Promise<HealthInfo> {
   const res = await fetch(`${API_BASE}/health`);

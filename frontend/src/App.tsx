@@ -84,7 +84,10 @@ export default function App() {
       const f = await api.getFindings(proj.id);
       setFindings(f);
 
-      if (proj.status === 'REVIVED' || ws.project?.status === 'REVIVED') {
+      // Dossier exists as soon as a workflow has run (even when Guardian is
+      // needs_review because the sandbox is unavailable), so fetch it whenever
+      // there is a guardian review or a completed/needs-review project.
+      if (proj.status === 'REVIVED' || ws.project?.status === 'REVIVED' || proj.status === 'NEEDS_REVIEW' || ws.project?.status === 'NEEDS_REVIEW' || (ws.guardian_reviews?.length ?? 0) > 0) {
         try {
           const d = await api.getDossier(proj.id);
           setDossier(d);
@@ -160,6 +163,8 @@ export default function App() {
       const result = await api.submitTaskDecision(taskId, 'approved', approvalReason);
       if (result.status === 'completed') {
         setSuccessMsg('Patch successfully applied to Git workspace and certified by Guardian!');
+      } else if (result.status === 'needs_review') {
+        setSuccessMsg('Patch applied to the Git workspace. Guardian: needs_review — static checks passed, but the container sandbox is unavailable so runtime tests were disabled, not run on the host. See the Guardian tab and dossier.');
       } else if (result.status === 'blocked') {
         setErrorMsg('Guardian blocked patch due to detected regression or test failure.');
       } else {
@@ -174,6 +179,10 @@ export default function App() {
         const d = await api.getDossier(selectedProject.id);
         setDossier(d);
         setSelectedProject({ ...selectedProject, status: 'REVIVED' });
+      } else if (result.status === 'needs_review') {
+        const d = await api.getDossier(selectedProject.id);
+        setDossier(d);
+        setSelectedProject({ ...selectedProject, status: 'NEEDS_REVIEW' });
       }
 
       await refreshProjects();
@@ -1077,11 +1086,9 @@ export default function App() {
                 whiteSpace: 'pre-wrap'
               }}>
                 {currentTestRun?.output || (
-                  selectedProject?.status === 'REVIVED' ? (
-                    "=== Necromancer Test Runner ===\n[PASS] Modern PDO connection initialized\n[PASS] Valid user authentication succeeds (admin / password123)\n[PASS] Suspended user account is locked / denied access (john_doe)\n=== Test Summary: Total=3, Failures=0 (Exit code: 0) ==="
-                  ) : (
-                    "Awaiting maintainer approval to trigger isolated Guardian test verification..."
-                  )
+                  currentGuardian?.status === 'needs_review'
+                    ? "Guardian static checks passed, but the container sandbox is unavailable; runtime tests were disabled rather than executed on the host. No test run was performed — see the dossier for the recorded DISABLED_NO_SANDBOX result."
+                    : "Awaiting maintainer approval to trigger isolated Guardian test verification..."
                 )}
               </div>
 
@@ -1128,7 +1135,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {selectedProject?.status === 'REVIVED' && (
+                {(selectedProject?.status === 'REVIVED' || selectedProject?.status === 'NEEDS_REVIEW') && (
                   <div style={{ display: 'flex', gap: '8px' }}>
                     <a
                       href={api.getDossierDownloadUrl(selectedProject.id, 'json')}

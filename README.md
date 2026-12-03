@@ -91,6 +91,29 @@ Visit **http://localhost:5173** to launch the Necromancer Revival Workspace.
 
 ---
 
+## 🚢 Deployment
+
+Deployment config is ready, but **no live deployment has been done yet** — see `DEMO_READINESS.md` for the verified local state. Do not claim a public URL exists.
+
+**Render (recommended, free tier):** `render.yaml` defines a Python backend
+service and a static frontend. Deploy in two steps:
+
+1. Create the backend from the blueprint and note its URL, e.g. `https://necromancer-backend.onrender.com`.
+2. Set the frontend's `VITE_API_BASE_URL` to `<backend-url>/api/v1`, redeploy the frontend, then set the backend's `CORS_ORIGINS` to the deployed frontend origin (replacing the `REPLACE_WITH_DEPLOYED_FRONTEND_ORIGIN` placeholder) and redeploy the backend.
+
+**Docker (backend only):** from the repo root:
+```bash
+docker build -f backend/Dockerfile -t necromancer-backend .
+docker run --rm -p 8000:8000 -e CORS_ORIGINS=http://localhost:5173 necromancer-backend
+```
+The Dockerfile build has **not** been verified (no Docker on the dev machine).
+
+**Sandbox warning:** neither Render's web service nor the backend image above includes a Docker daemon, so Guardian will report `needs_review` (runtime tests disabled, never run on the host) on a deployed demo, exactly as it does locally without Docker. A separate sandbox worker is a post-hackathon step. Never work around this by running uploaded code on the host.
+
+**Environment:** copy `backend/.env.example` → `.env` and `frontend/.env.example` → `frontend/.env` for local dev; set the same keys in the hosting dashboard for deploy. No secrets are committed; no AI provider is configured in this MVP (agents are deterministic).
+
+---
+
 ## 📜 Cryptographic Proof of Revival (Dossier)
 
 When a legacy application is certified, Necromancer issues a verifiable dossier:
