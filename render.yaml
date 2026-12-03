@@ -1,13 +1,10 @@
 # Render deployment — Necromancer (backend API + static frontend)
-# Deploy in two steps; NO live deploy has been done from this repo yet.
-# 1. Create the backend service below in Render (or `render up` / Blueprint).
-#    Note its public URL, e.g. https://necromancer-backend.onrender.com
-# 2. Set the frontend's VITE_API_BASE_URL to "<backend-url>/api/v1"
-#    in the Render dashboard for the static site, then redeploy the frontend.
-#    Until then the frontend falls back to http://localhost:8000/api/v1.
-# 3. After the backend is live, update CORS_ORIGINS on the backend to include
-#    the deployed frontend origin (replace the placeholder below) and redeploy.
-#    CORS is env-driven in backend/app/config.py; no code change is needed.
+# LIVE since 2026-12-03 15:06 WAT:
+#   Backend:  https://necromancer-backend.onrender.com
+#   Frontend: https://necromancer-frontend.onrender.com
+# The services were created manually in Render (Blueprint was blocked:
+# static sites cannot have a region). This file now matches the live
+# settings exactly, so a future Blueprint / redeploy from it works.
 #
 # Sandbox warning: Render's web service has no Docker daemon, so Guardian
 # will report needs_review (runtime tests disabled, never run on the host)
@@ -28,20 +25,16 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.3
       - key: CORS_ORIGINS
-        # TODO (Duke, after deploy): replace with the real frontend origin,
-        # e.g. https://necromancer-frontend.onrender.com
-        value: http://localhost:5173,http://127.0.0.1:5173,https://REPLACE_WITH_DEPLOYED_FRONTEND_ORIGIN
+        value: http://localhost:5173,http://127.0.0.1:5173,https://necromancer-frontend.onrender.com
       - key: MAX_UPLOAD_SIZE_BYTES
         value: 52428800
 
   - type: web
     name: necromancer-frontend
     env: static
-    region: oregon
     plan: free
     buildCommand: cd frontend && npm install && npm run build
     staticPublishPath: frontend/dist
     envVars:
       - key: VITE_API_BASE_URL
-        # TODO (Duke, after backend deploy): set to "<backend-url>/api/v1"
-        value: https://REPLACE_WITH_DEPLOYED_BACKEND_URL/api/v1
+        value: https://necromancer-backend.onrender.com/api/v1
